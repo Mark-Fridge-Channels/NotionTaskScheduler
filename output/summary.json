@@ -1,0 +1,8 @@
+{
+  "horizon_days": 42,
+  "lower_bound_days": 41,
+  "num_accounts": 47,
+  "total_companies": 4030,
+  "cohort_validation_ok": true,
+  "send_on_weekends": true
+}

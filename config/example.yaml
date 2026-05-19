@@ -1,0 +1,210 @@
+# 排班全局参数（可按项目覆盖）
+schedule:
+  total_companies: 4030
+  touches_per_company: 3
+  # 固定节奏（与 touch_windows 二选一；仅 touch_offsets 时第2/3封不可波动）
+  # touch_offsets: [0, 2, 6]
+  # 第1封=启动当天；第2封=启动后第3-4天；第3封=启动后第7-8天（可缩短总排程天数）
+  touch_windows:
+    - [0]       # 第1封：Day 1
+    - [2, 3]    # 第2封：Day 3 或 Day 4
+    - [6, 7]    # 第3封：Day 7 或 Day 8
+  # 二分/递增搜索最短完成天数时的上界增量
+  horizon_search_extra_days: 30
+  # CP-SAT 单次求解超时（秒）
+  solver_timeout_seconds: 120
+  solver_workers: 8
+
+# 日历：是否把「第 d 天」映射为自然日（含周末）
+calendar:
+  # true = 周末也发信（cap 周末与工作日相同，除非单独配置）
+  send_on_weekends: true
+  start_date: "2026-05-20"  # Day 1 对应日期
+  send_time: "09:00:00"      # 导出「发信时间」用的默认时刻
+
+# 公司联系人表（导出邮件明细时必填）
+data:
+  companies_file: "data/companies.csv"
+
+# 各触达封数的标题/正文模板（支持 {company_name} {recipient_name} {sender_email} 等占位符）
+email_templates:
+  1:
+    subject: "{company_name} - 初次联系"
+    body: |
+      Hi {recipient_name},
+
+      这是发给 {company_name} 的第 1 封邮件（共 {total_touches} 封）。
+
+      Best,
+      {sender_email}
+  2:
+    subject: "Re: {company_name} - 跟进"
+    body: |
+      Hi {recipient_name},
+
+      跟进 {company_name}（第 2 封/共 {total_touches} 封）。
+
+      Best,
+      {sender_email}
+  3:
+    subject: "{company_name} - 第三次触达"
+    body: |
+      Hi {recipient_name},
+
+      最后一封触达（第 3 封/共 {total_touches} 封）。
+
+      Best,
+      {sender_email}
+
+# 发信账号：daily_capacity 为每日 CAP；id 为邮箱地址
+accounts:
+  - id: billy@fcconnect.co
+    daily_capacity: 5
+  - id: billy@fcpartners.co
+    daily_capacity: 7
+  - id: billy@fridgechannelhub.com
+    daily_capacity: 5
+  - id: billy@fridgeconnect.co
+    daily_capacity: 7
+  - id: billy@fridgelink.co
+    daily_capacity: 7
+  - id: billy@fridgepartners.com
+    daily_capacity: 7
+  - id: billy@fridgeteam.com
+    daily_capacity: 8
+  - id: billy@getfridgechannel.com
+    daily_capacity: 5
+  - id: billy@joinfridgechannel.com
+    daily_capacity: 5
+  - id: billy@meetfridge.com
+    daily_capacity: 5
+  - id: ella@fcconnect.co
+    daily_capacity: 6
+  - id: ella@fcpartners.co
+    daily_capacity: 6
+  - id: ella@fridgechannelhub.com
+    daily_capacity: 6
+  - id: ella@fridgeconnect.co
+    daily_capacity: 7
+  - id: ella@fridgelink.co
+    daily_capacity: 8
+  - id: ella@fridgepartners.com
+    daily_capacity: 8
+  - id: ella@fridgeteam.com
+    daily_capacity: 7
+  - id: ella@getfridgechannel.com
+    daily_capacity: 6
+  - id: ella@meetfridge.com
+    daily_capacity: 6
+  - id: kacey@fcconnect.co
+    daily_capacity: 7
+  - id: kacey@fcpartners.co
+    daily_capacity: 7
+  - id: kacey@fridgechannelhub.com
+    daily_capacity: 5
+  - id: kacey@fridgeconnect.co
+    daily_capacity: 8
+  - id: kacey@fridgelink.co
+    daily_capacity: 7
+  - id: kacey@fridgepartners.com
+    daily_capacity: 8
+  - id: kacey@fridgeteam.com
+    daily_capacity: 6
+  - id: kacey@getfridgechannel.com
+    daily_capacity: 6
+  - id: kacey@joinfridgechannel.com
+    daily_capacity: 6
+  - id: kacey@meetfridge.com
+    daily_capacity: 5
+  - id: molly@fcconnect.co
+    daily_capacity: 5
+  - id: molly@fcpartners.co
+    daily_capacity: 6
+  - id: molly@fridgechannelhub.com
+    daily_capacity: 5
+  - id: molly@fridgeconnect.co
+    daily_capacity: 8
+  - id: molly@fridgepartners.com
+    daily_capacity: 7
+  - id: molly@fridgeteam.com
+    daily_capacity: 8
+  - id: molly@getfridgechannel.com
+    daily_capacity: 6
+  - id: molly@joinfridgechannel.com
+    daily_capacity: 6
+  - id: molly@meetfridge.com
+    daily_capacity: 5
+  - id: paula@fcconnect.co
+    daily_capacity: 5
+  - id: paula@fcpartners.co
+    daily_capacity: 8
+  - id: paula@fridgechannelhub.com
+    daily_capacity: 5
+  - id: paula@fridgeconnect.co
+    daily_capacity: 8
+  - id: paula@fridgelink.co
+    daily_capacity: 8
+  - id: paula@fridgepartners.com
+    daily_capacity: 8
+  - id: paula@fridgeteam.com
+    daily_capacity: 7
+  - id: paula@getfridgechannel.com
+    daily_capacity: 5
+  - id: paula@meetfridge.com
+    daily_capacity: 6
+
+# Notion 集成（需 NOTION_API_KEY 环境变量或 .env）
+notion:
+  api_key_env: NOTION_API_KEY
+  entity_database_id: "35b9166fd9fd80818428c51054712b4d"
+  # 运行 --inspect-notion 后从 sample 页推断并填入
+  interaction_log_database_id: "b3cc0c66ed934d8295e50443bc137f43"
+  sample_log_page_id: "3659166fd9fd8045bac3cfcb1f1e76c0"
+  display_timezone: Asia/Shanghai
+  schedule_timezone: UTC
+  max_sends_per_minute: 5
+  icp_status_value: "Yes"
+  weekday_utc_window:
+    start: "07:50"   # 覆盖冬夏令时区间 07:50/08:15 ～ 12:15/13:10
+    end: "13:10"
+  weekend_utc_window:
+    start: "10:05"
+    end: "16:45"
+  status_labels:
+    - "0 letters"
+    - "1 letters"
+    - "2 letters"
+    - "3 letters"
+    - "Human"
+  platform_value: Email
+  action_value: Send Email
+  who_value: Brain
+  outreach_status_value: Todo
+  in_n_out_value: Out
+  trigger_window_minutes: 15
+  fields:
+    entity:
+      icp_status: ICPStatus
+      formula: Formula
+      first_contact: "Frist Contact"
+      second_contact: "Second Contact"
+      entity_title: Entity Name
+    interaction_log:
+      log_title: title
+      platform: Platform
+      action: Action
+      who: WhoWroteIt
+      trigger_time: "Trigger Time"
+      fc_account: FCAccount
+      outreach_status: "OutReach Status"
+      in_n_out: InNOut
+      dtc_entity: "DTC Entity"
+      dtc_key_person: "DTC Key Person"
+      current_status: "Current Status"
+      target_status: "Target Status"
+
+# 若某邮箱某天容量与 daily_capacity 不同，在此展开（day 为 1-based）
+# per_day_capacity:
+#   - account_id: email_01
+#     day: 10
+#     capacity: 6

@@ -1,0 +1,3 @@
+company_id,company_name,contact_a_name,contact_a_email,contact_b_name,contact_b_email,priority
+C0001,Acme Corp,Jane Doe,jane@acme.com,John Smith,john@acme.com,High
+C0002,Beta LLC,Bob Lee,bob@beta.com,,,Normal
