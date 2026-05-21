@@ -20,6 +20,10 @@ class AccountCapacity:
 class ScheduleConfig:
     total_companies: int = 4030
     touch_windows: list[list[int]] = field(default_factory=lambda: [[0], [2], [6]])
+    cc_enabled: bool = False
+    cc_rules: dict[int, list[str]] = field(
+        default_factory=lambda: {1: [], 2: ["contact_b"], 3: ["contact_a"]}
+    )
     accounts: list[AccountCapacity] = field(default_factory=list)
     per_day_overrides: dict[tuple[str, int], int] = field(default_factory=dict)
     send_on_weekends: bool = True

@@ -28,6 +28,7 @@ class NotionFieldMap:
     who: str = "WhoWroteIt"
     trigger_time: str = "Trigger Time"
     fc_account: str = "FCAccount"
+    cc: str = "cc"
     outreach_status: str = "OutReach Status"
     in_n_out: str = "InNOut"
 
@@ -50,6 +51,14 @@ class NotionConfig:
     api_key: str
     entity_database_id: str
     interaction_log_database_id: str
+    key_person_database_id: str = "35d9166f-d9fd-8005-9172-fea1f413b9a0"
+    person_cache_file: str = "data/person_cache.json"
+    person_query_page_size: int = 100
+    person_fetch_month_start: str = "2026-04"
+    person_fetch_month_end: str = "2027-06"
+    push_state_file: str = "output/notion_push_state.json"
+    request_timeout_ms: int = 120_000
+    write_max_retries: int = 5
     sample_log_page_id: str | None = None
     display_timezone: str = "Asia/Shanghai"
     schedule_timezone: str = "UTC"
@@ -102,6 +111,9 @@ def load_notion_config(raw: dict[str, Any] | None) -> NotionConfig | None:
     log_id = raw.get("interaction_log_database_id", "")
     if log_id:
         log_id = _uuid(log_id)
+    kp_id = _uuid(
+        raw.get("key_person_database_id", "35d9166f-d9fd-8005-9172-fea1f413b9a0")
+    )
 
     from dataclasses import replace
 
@@ -123,6 +135,14 @@ def load_notion_config(raw: dict[str, Any] | None) -> NotionConfig | None:
         api_key=api_key,
         entity_database_id=entity_id,
         interaction_log_database_id=log_id,
+        key_person_database_id=kp_id,
+        person_cache_file=str(raw.get("person_cache_file", "data/person_cache.json")),
+        person_query_page_size=int(raw.get("person_query_page_size", 100)),
+        person_fetch_month_start=str(raw.get("person_fetch_month_start", "2026-04")),
+        person_fetch_month_end=str(raw.get("person_fetch_month_end", "2027-06")),
+        push_state_file=str(raw.get("push_state_file", "output/notion_push_state.json")),
+        request_timeout_ms=int(raw.get("request_timeout_ms", 120_000)),
+        write_max_retries=int(raw.get("write_max_retries", 5)),
         sample_log_page_id=raw.get("sample_log_page_id"),
         display_timezone=raw.get("display_timezone", "Asia/Shanghai"),
         schedule_timezone=raw.get("schedule_timezone", "UTC"),

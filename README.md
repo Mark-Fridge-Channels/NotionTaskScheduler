@@ -151,3 +151,44 @@ python -m scheduler --config config/example.yaml --push-notion \
 | DTC Key Person | 第1/2封 → First Contact，第3封 → Second Contact |
 | Current / Target Status | 第1封 0→1 letters，第2封 1→2，第3封 2→3 |
 | Trigger Time | UTC 窗口内随机后转上海时区 |
+| cc | 见下方 CC 规则；`cc_enabled: false` 时不写入、不拉联系人 |
+
+### CC（抄送）与 Key Person
+
+| 触达 | cc |
+|------|-----|
+| 第 1 封 | 无 |
+| 第 2 封 | Second Contact 邮箱（若与 First 不同人） |
+| 第 3 封 | First Contact 邮箱（若与 Second 不同人） |
+
+开启 `cc_enabled: true` 时需要联系人邮箱。实现方式**不是**对每个 Key Person 调用 `pages.retrieve`（约 6000+ 次，易 502），而是：
+
+1. **批量分页**查询 Key Person 库（`notion.key_person_database_id`，默认约每 100 条 1 次 API）
+2. 结果写入 **`data/person_cache.json`**，下次 `--push-notion` 直接读缓存，不再打 Notion
+
+配置示例：
+
+```yaml
+cc_enabled: true
+notion:
+  key_person_database_id: "35b9166f-d9fd-8005-9172-fea1f413b9a0"
+  person_cache_file: "data/person_cache.json"
+```
+
+若暂时不需要 cc，设 `cc_enabled: false` 即可跳过整段拉取。
+
+**先只建缓存、不写 Notion：**
+
+```bash
+python -m scheduler --config config/example.yaml --build-person-cache
+```
+
+Notion 单次查询最多 **10000** 条。程序按 **`created_time` 分月**拉取（默认 **2026-04** 起）；若某月超限会自动 **拆周、再拆日** 续拉并去重。配置：`person_fetch_month_start` / `person_fetch_month_end`。`meta.complete: true` 表示已完整。
+
+若上次卡在第 15 段后「新增 0」仍继续，请 **Ctrl+C 停掉** 后重新运行（会合并已有 `data/person_cache.json`）。要清空重来：
+
+```bash
+python -m scheduler --config config/example.yaml --build-person-cache --refresh-person-cache
+```
+
+之后再 `--push-notion` 且 `cc_enabled: true` 时会读该文件，不再打 Key Person API。

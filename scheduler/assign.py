@@ -28,6 +28,36 @@ def pick_recipient(company: dict, touch: int) -> tuple[str, str, str]:
     return "", "", ""
 
 
+def cc_emails_for_touch(company: dict, touch: int, config: ScheduleConfig) -> list[str]:
+    """Resolve configured cc contacts to comma-ready email list."""
+    if not config.cc_enabled:
+        return []
+
+    if _same_contact(company, "contact_a", "contact_b"):
+        return []
+
+    emails: list[str] = []
+    for contact_key in config.cc_rules.get(touch, []):
+        email = (company.get(f"{contact_key}_email") or "").strip()
+        if email and email not in emails:
+            emails.append(email)
+    return emails
+
+
+def _same_contact(company: dict, left: str, right: str) -> bool:
+    left_ids = set(company.get(f"{left}_relation_ids") or [])
+    right_ids = set(company.get(f"{right}_relation_ids") or [])
+    if left_ids and right_ids and left_ids.intersection(right_ids):
+        return True
+
+    left_email = (company.get(f"{left}_email") or "").strip().lower()
+    right_email = (company.get(f"{right}_email") or "").strip().lower()
+    if left_email and right_email and left_email == right_email:
+        return True
+
+    return False
+
+
 def filter_schedulable_companies(companies: list[dict]) -> list[dict]:
     out = []
     for c in companies:
@@ -125,6 +155,7 @@ def expand_to_email_tasks(
         for touch_idx, offset in enumerate(row_offsets, start=1):
             send_day = start + offset
             rtype, remail, rname = pick_recipient(row, touch_idx)
+            cc_emails = cc_emails_for_touch(row, touch_idx, config)
             rel_ids = (
                 row.get("contact_b_relation_ids", [])
                 if touch_idx >= 3
@@ -147,6 +178,8 @@ def expand_to_email_tasks(
                     "recipient_type": rtype,
                     "recipient_email": remail,
                     "recipient_name": rname,
+                    "cc": ",".join(cc_emails),
+                    "cc_emails": cc_emails,
                     "contact_a_relation_ids": row.get("contact_a_relation_ids", []),
                     "contact_b_relation_ids": row.get("contact_b_relation_ids", []),
                     "send_day": send_day,

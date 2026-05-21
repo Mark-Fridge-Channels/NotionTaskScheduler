@@ -19,7 +19,7 @@ schedule:
 calendar:
   # true = 周末也发信（cap 周末与工作日相同，除非单独配置）
   send_on_weekends: true
-  start_date: "2026-05-20"  # Day 1 对应日期
+  start_date: "2026-05-21"  # Day 1 对应日期
   send_time: "09:00:00"      # 导出「发信时间」用的默认时刻
 
 # 公司联系人表（导出邮件明细时必填）
@@ -55,6 +55,16 @@ email_templates:
 
       Best,
       {sender_email}
+
+# CC 开关：false 时不写 cc，也不会拉取 Key Person 邮箱
+cc_enabled: true
+
+# CC 规则：值为 contact_a / contact_b；多个邮箱会用英文逗号拼接
+# 当前触达逻辑：第1/2封发给 Frist Contact，第3封发给 Second Contact
+cc_rules:
+  1: []              # 第1封：不 cc
+  2: [contact_b]     # 第2封：cc Second Contact
+  3: [contact_a]     # 第3封：cc Frist Contact
 
 # 发信账号：daily_capacity 为每日 CAP；id 为邮箱地址
 accounts:
@@ -159,6 +169,17 @@ notion:
   entity_database_id: "35b9166fd9fd80818428c51054712b4d"
   # 运行 --inspect-notion 后从 sample 页推断并填入
   interaction_log_database_id: "b3cc0c66ed934d8295e50443bc137f43"
+  # Key Person 库 ID（CC 开启时批量分页查询，比逐个 pages.retrieve 快很多）
+  key_person_database_id: "35d9166f-d9fd-8005-9172-fea1f413b9a0"
+  person_cache_file: "data/person_cache.json"
+  person_query_page_size: 100
+  # Key Person 按 created_time 分月拉取的起止月（YYYY-MM）
+  person_fetch_month_start: "2026-04"
+  person_fetch_month_end: "2026-06"
+  # InteractionLOG 推送断点（避免超时重跑重复插入）
+  push_state_file: "output/notion_push_state.json"
+  request_timeout_ms: 120000
+  write_max_retries: 5
   sample_log_page_id: "3659166fd9fd8045bac3cfcb1f1e76c0"
   display_timezone: Asia/Shanghai
   schedule_timezone: UTC
@@ -196,6 +217,7 @@ notion:
       who: WhoWroteIt
       trigger_time: "Trigger Time"
       fc_account: FCAccount
+      cc: cc
       outreach_status: "OutReach Status"
       in_n_out: InNOut
       dtc_entity: "DTC Entity"

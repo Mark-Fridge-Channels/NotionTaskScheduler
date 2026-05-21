@@ -14,14 +14,27 @@ from scheduler.export import build_tasks_from_cohorts, cohorts_from_csv, enrich_
 from scheduler.model import solve_cohort_schedule
 from scheduler.notion.config import NotionConfig, load_notion_config
 from scheduler.notion.entities import iter_entity_pages
-from scheduler.notion.persons import enrich_companies_with_person_details
 from scheduler.notion.interaction_log import push_tasks_to_interaction_log
+from scheduler.notion.push_state import clear_push_state
+from scheduler.notion.persons import (
+    build_person_cache,
+    enrich_companies_with_person_details,
+    load_person_cache_file,
+    parse_year_month,
+)
 from scheduler.notion.schema import dump_schema, write_schema_report
 from scheduler.trigger_time import assign_trigger_times_utc
 
 
+def _person_month_range(ncfg: NotionConfig) -> tuple[tuple[int, int], tuple[int, int]]:
+    return (
+        parse_year_month(ncfg.person_fetch_month_start),
+        parse_year_month(ncfg.person_fetch_month_end),
+    )
+
+
 def get_client(config: NotionConfig) -> Client:
-    return Client(auth=config.api_key)
+    return Client(auth=config.api_key, timeout_ms=config.request_timeout_ms)
 
 
 def fetch_companies_from_notion(
@@ -33,12 +46,27 @@ def fetch_companies_from_notion(
     companies = list(iter_entity_pages(client, config))
     companies = sort_companies(companies)
     if resolve_persons:
+        unique_ids = {
+            pid
+            for c in companies
+            for pid in (c.get("contact_a_relation_ids") or [])
+            + (c.get("contact_b_relation_ids") or [])
+        }
         print(
-            f"正在解析 Key Person 邮箱（约 {len({pid for c in companies for pid in (c.get('contact_a_relation_ids') or []) + (c.get('contact_b_relation_ids') or [])})} 个联系人）…",
+            f"CC 需要邮箱：涉及 {len(unique_ids)} 个 Key Person，"
+            f"将批量查询库（非逐个 retrieve）…",
             flush=True,
         )
+        month_start, month_end = _person_month_range(config)
         companies = enrich_companies_with_person_details(
-            client, companies, pause_seconds=max(config.write_batch_pause_seconds, 0.35)
+            client,
+            companies,
+            database_id=config.key_person_database_id,
+            cache_file=config.person_cache_file,
+            page_size=config.person_query_page_size,
+            pause_seconds=max(config.write_batch_pause_seconds, 0.35),
+            month_start=month_start,
+            month_end=month_end,
         )
     return companies
 
@@ -55,6 +83,38 @@ def prepare_tasks_with_triggers(
                 tzinfo=utc
             )
     return tasks
+
+
+def run_build_person_cache(
+    raw: dict,
+    *,
+    refresh: bool = False,
+) -> dict:
+    """仅批量拉取 Key Person 库并写入 person_cache_file，不写 InteractionLOG。"""
+    ncfg = load_notion_config(raw.get("notion"))
+    if not ncfg:
+        raise ValueError("Set NOTION_API_KEY and notion: section in config")
+    client = get_client(ncfg)
+    month_start, month_end = _person_month_range(ncfg)
+    cache = build_person_cache(
+        client,
+        database_id=ncfg.key_person_database_id,
+        cache_file=ncfg.person_cache_file,
+        use_cache_file=True,
+        refresh=refresh,
+        page_size=ncfg.person_query_page_size,
+        pause_seconds=max(ncfg.write_batch_pause_seconds, 0.35),
+        month_start=month_start,
+        month_end=month_end,
+    )
+    _, meta = load_person_cache_file(ncfg.person_cache_file)
+    return {
+        "person_count": len(cache),
+        "cache_file": ncfg.person_cache_file,
+        "database_id": ncfg.key_person_database_id,
+        "refreshed": refresh,
+        "complete": meta.get("complete", True),
+    }
 
 
 def run_inspect(raw: dict, output_path: Path) -> dict:
@@ -88,6 +148,8 @@ def run_full_notion_push(
     limit: int | None = None,
     skip_solve: bool = False,
     resolve_person_emails: bool = False,
+    resume_push: bool = True,
+    fresh_push: bool = False,
 ) -> dict:
     load_dotenv()
     raw = load_yaml_config(config_path)
@@ -96,7 +158,10 @@ def run_full_notion_push(
     if not ncfg:
         raise ValueError("NOTION_API_KEY not set or notion config missing")
 
-    companies = fetch_companies_from_notion(ncfg, resolve_persons=resolve_person_emails)
+    needs_cc_emails = sched.cc_enabled and any(sched.cc_rules.values())
+    companies = fetch_companies_from_notion(
+        ncfg, resolve_persons=resolve_person_emails or needs_cc_emails
+    )
     schedulable = [
         c
         for c in companies
@@ -173,8 +238,17 @@ def run_full_notion_push(
     )
 
     client = get_client(ncfg)
+    if fresh_push and not dry_run:
+        clear_push_state(ncfg.push_state_file)
+        print(f"  已清空推送记录: {ncfg.push_state_file}", flush=True)
     stats = push_tasks_to_interaction_log(
-        client, ncfg, tasks, dry_run=dry_run, limit=limit
+        client,
+        ncfg,
+        tasks,
+        dry_run=dry_run,
+        limit=limit,
+        resume=resume_push,
+        push_state_path=ncfg.push_state_file,
     )
     return {
         "companies": len(companies),
@@ -182,4 +256,5 @@ def run_full_notion_push(
         "notion_stats": stats,
         "dry_run": dry_run,
         "tasks_csv": str(out_dir / "email_tasks.csv"),
+        "push_state_file": ncfg.push_state_file,
     }

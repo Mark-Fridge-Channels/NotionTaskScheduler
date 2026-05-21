@@ -39,6 +39,7 @@ def build_schedule_config(raw: dict[str, Any]) -> ScheduleConfig:
     sched = raw.get("schedule", {})
     accounts_raw = raw.get("accounts", [])
     calendar = raw.get("calendar", {})
+    cc_raw = raw.get("cc_rules", {}) or {}
 
     accounts: list[AccountCapacity] = []
     for item in accounts_raw:
@@ -62,6 +63,10 @@ def build_schedule_config(raw: dict[str, Any]) -> ScheduleConfig:
     return ScheduleConfig(
         total_companies=int(sched.get("total_companies", 4030)),
         touch_windows=touch_windows,
+        cc_enabled=bool(raw.get("cc_enabled", False)),
+        cc_rules={int(k): list(v or []) for k, v in cc_raw.items()}
+        if cc_raw
+        else {1: [], 2: ["contact_b"], 3: ["contact_a"]},
         accounts=accounts,
         per_day_overrides=per_day_overrides,
         send_on_weekends=bool(calendar.get("send_on_weekends", True)),

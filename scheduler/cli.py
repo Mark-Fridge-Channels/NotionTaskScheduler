@@ -220,6 +220,16 @@ def main(argv: list[str] | None = None) -> int:
         help="--push-notion 最多写入条数（测试用）",
     )
     parser.add_argument(
+        "--fresh-notion-push",
+        action="store_true",
+        help="清空 output/notion_push_state.json 后重新写入（慎用，会重复创建 Notion 页）",
+    )
+    parser.add_argument(
+        "--no-resume-notion-push",
+        action="store_true",
+        help="不使用推送断点文件，每条任务都尝试 pages.create",
+    )
+    parser.add_argument(
         "--assign-trigger-times",
         action="store_true",
         help="为 output/email_tasks 分配 UTC 触发时间并导出 CSV（不需 Notion 写入）",
@@ -227,7 +237,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--resolve-person-emails",
         action="store_true",
-        help="--push-notion 时额外请求 Key Person 页解析邮箱（慢，易触发限流）",
+        help="--push-notion 时强制重新拉 Key Person（默认 cc_enabled 时用本地缓存）",
+    )
+    parser.add_argument(
+        "--build-person-cache",
+        action="store_true",
+        help="仅批量拉取 Key Person 写入 person_cache.json，不写 Notion",
+    )
+    parser.add_argument(
+        "--refresh-person-cache",
+        action="store_true",
+        help="与 --build-person-cache 联用：忽略已有缓存，重新从 Notion 拉取",
     )
     args = parser.parse_args(argv)
 
@@ -249,6 +269,22 @@ def main(argv: list[str] | None = None) -> int:
     else:
         parser.error("Provide --config or --sample-47")
         return 2
+
+    if args.build_person_cache:
+        from dotenv import load_dotenv
+        from scheduler.notion_sync import run_build_person_cache
+
+        load_dotenv()
+        if not args.config:
+            parser.error("--build-person-cache requires --config")
+            return 2
+        stats = run_build_person_cache(raw, refresh=args.refresh_person_cache)
+        complete = stats.get("complete", True)
+        status = "完整" if complete else "未完整（可再次运行同一命令续拉）"
+        print(
+            f"Key Person 缓存: {stats['person_count']} 人 -> {stats['cache_file']}（{status}）"
+        )
+        return 0
 
     if args.inspect_notion:
         from dotenv import load_dotenv
@@ -280,6 +316,8 @@ def main(argv: list[str] | None = None) -> int:
             dry_run=args.notion_dry_run,
             limit=args.notion_limit,
             resolve_person_emails=args.resolve_person_emails,
+            resume_push=not args.no_resume_notion_push,
+            fresh_push=args.fresh_notion_push,
         )
         print(stats)
         return 0
