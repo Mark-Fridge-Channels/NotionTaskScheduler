@@ -19,7 +19,7 @@ schedule:
 calendar:
   # true = 周末也发信（cap 周末与工作日相同，除非单独配置）
   send_on_weekends: true
-  start_date: "2026-05-21"  # Day 1 对应日期
+  start_date: "2026-05-25"  # Day 1 对应日期
   send_time: "09:00:00"      # 导出「发信时间」用的默认时刻
 
 # 公司联系人表（导出邮件明细时必填）
@@ -36,7 +36,7 @@ email_templates:
       这是发给 {company_name} 的第 1 封邮件（共 {total_touches} 封）。
 
       Best,
-      {sender_email}
+      FC
   2:
     subject: "Re: {company_name} - 跟进"
     body: |
@@ -45,7 +45,7 @@ email_templates:
       跟进 {company_name}（第 2 封/共 {total_touches} 封）。
 
       Best,
-      {sender_email}
+      FC
   3:
     subject: "{company_name} - 第三次触达"
     body: |
@@ -54,7 +54,7 @@ email_templates:
       最后一封触达（第 3 封/共 {total_touches} 封）。
 
       Best,
-      {sender_email}
+      FC
 
 # CC 开关：false 时不写 cc，也不会拉取 Key Person 邮箱
 cc_enabled: true
@@ -203,6 +203,15 @@ notion:
   outreach_status_value: Todo
   in_n_out_value: Out
   trigger_window_minutes: 15
+  # InteractionLOG Owner（select）按任务顺序轮转平均分配
+  owner_values:
+    - Mark
+    - Billy
+    - Kacey
+    - Peter
+    - Paula
+    - Beril
+    - William
   fields:
     entity:
       icp_status: ICPStatus
@@ -224,6 +233,7 @@ notion:
       dtc_key_person: "DTC Key Person"
       current_status: "Current Status"
       target_status: "Target Status"
+      owner: Owner
 
 # 若某邮箱某天容量与 daily_capacity 不同，在此展开（day 为 1-based）
 # per_day_capacity:

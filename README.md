@@ -153,6 +153,46 @@ python -m scheduler --config config/example.yaml --push-notion \
 | Trigger Time | UTC 窗口内随机后转上海时区 |
 | cc | 见下方 CC 规则；`cc_enabled: false` 时不写入、不拉联系人 |
 
+### 第二封正文追加第一封
+
+第二封是新线程时，可把同一个 `DTC Entity` 的第 1 封 `Outreach Body`
+追加到第 2 封 `Outreach Body` 后面，形成类似 Gmail quoted reply 的展示：
+
+```text
+第二封信内容
+
+On Wed, May 20, 2026 at 10:04 AM sender@example.com wrote:
+第一封信内容
+```
+
+先 dry-run 看统计，不更新 Notion：
+
+```bash
+python -m scheduler --config config/example.yaml --append-first-body-to-second
+```
+
+确认后实际更新：
+
+```bash
+python -m scheduler --config config/example.yaml --append-first-body-to-second \
+  --apply-append-first-body
+```
+
+测试少量页面可加 `--notion-limit 10`。脚本会跳过已经追加过的第二封，避免重复追加。
+如果需要把旧追加格式重写成当前 Gmail-like 格式，追加：
+`--rewrite-appended-first-body`。
+
+如果发送端支持把正文作为 HTML 插入 Gmail，可生成真正的 Gmail 引用块
+（左侧灰色竖线/缩进）：
+
+```bash
+python -m scheduler --config config/example.yaml --append-first-body-to-second \
+  --apply-append-first-body --rewrite-appended-first-body --gmail-quote-html
+```
+
+注意：`Outreach Body` 是 Notion 文本属性时，只会存储 HTML 字符串；
+必须由发送端按 HTML 渲染，Gmail 才会显示成截图里的引用效果。
+
 ### CC（抄送）与 Key Person
 
 | 触达 | cc |
@@ -192,3 +232,9 @@ python -m scheduler --config config/example.yaml --build-person-cache --refresh-
 ```
 
 之后再 `--push-notion` 且 `cc_enabled: true` 时会读该文件，不再打 Key Person API。
+
+
+
+
+-- 插入第一封信到第二封信
+python -m scheduler --config config/example.yaml --append-first-body-to-second --apply-append-first-body

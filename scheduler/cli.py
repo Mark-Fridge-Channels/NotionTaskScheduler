@@ -249,6 +249,26 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="与 --build-person-cache 联用：忽略已有缓存，重新从 Notion 拉取",
     )
+    parser.add_argument(
+        "--append-first-body-to-second",
+        action="store_true",
+        help="把同 Entity 的第1封 Outreach Body 追加到第2封 Outreach Body",
+    )
+    parser.add_argument(
+        "--apply-append-first-body",
+        action="store_true",
+        help="与 --append-first-body-to-second 联用：实际更新 Notion（默认 dry-run）",
+    )
+    parser.add_argument(
+        "--rewrite-appended-first-body",
+        action="store_true",
+        help="与 --append-first-body-to-second 联用：重写已追加过的引用段",
+    )
+    parser.add_argument(
+        "--gmail-quote-html",
+        action="store_true",
+        help="与 --append-first-body-to-second 联用：生成 Gmail blockquote HTML",
+    )
     args = parser.parse_args(argv)
 
     if args.sample_47:
@@ -299,6 +319,25 @@ def main(argv: list[str] | None = None) -> int:
             dbid = data["interaction_log_database_inferred"]["id"]
             print(f"Inferred InteractionLOG database_id: {dbid}")
             print("  -> 填入 config notion.interaction_log_database_id")
+        return 0
+
+    if args.append_first_body_to_second:
+        from dotenv import load_dotenv
+        from scheduler.notion.thread_body import run_append_first_touch_body
+
+        load_dotenv()
+        if not args.config:
+            parser.error("--append-first-body-to-second requires --config")
+            return 2
+        stats = run_append_first_touch_body(
+            raw,
+            dry_run=not args.apply_append_first_body,
+            limit=args.notion_limit,
+            rewrite_existing=args.rewrite_appended_first_body,
+            html_quote=args.gmail_quote_html,
+        )
+        mode = "dry-run" if not args.apply_append_first_body else "updated Notion"
+        print(f"{mode}: {stats}")
         return 0
 
     if args.push_notion:

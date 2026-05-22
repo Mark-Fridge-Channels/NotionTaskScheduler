@@ -38,6 +38,7 @@ class NotionFieldMap:
     target_status: str = "Target Status"
     sender_email: str = "Sender Email"
     touch_number: str = "Touch"
+    owner: str = "Owner"
 
 
 @dataclass
@@ -88,6 +89,17 @@ class NotionConfig:
     outreach_status_value: str = "Todo"
     in_n_out_value: str = "Out"
     trigger_window_minutes: int = 15
+    owner_values: list[str] = field(
+        default_factory=lambda: [
+            "Mark",
+            "Billy",
+            "Kacey",
+            "Peter",
+            "Paula",
+            "Beril",
+            "William",
+        ]
+    )
 
     @property
     def status_by_touch(self) -> dict[int, tuple[str, str]]:
@@ -164,4 +176,10 @@ def load_notion_config(raw: dict[str, Any] | None) -> NotionConfig | None:
         outreach_status_value=str(raw.get("outreach_status_value", "Todo")),
         in_n_out_value=str(raw.get("in_n_out_value", "Out")),
         trigger_window_minutes=int(raw.get("trigger_window_minutes", 15)),
+        owner_values=list(
+            raw.get(
+                "owner_values",
+                ["Mark", "Billy", "Kacey", "Peter", "Paula", "Beril", "William"],
+            )
+        ),
     )

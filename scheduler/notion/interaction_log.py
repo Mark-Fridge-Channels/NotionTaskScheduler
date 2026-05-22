@@ -92,6 +92,7 @@ def build_log_properties(
     _set_prop(props, prop_types, f.in_n_out, config.in_n_out_value, display_timezone=tz)
     _set_prop(props, prop_types, f.fc_account, sender, display_timezone=tz)
     _set_prop(props, prop_types, f.cc, task.get("cc", ""), display_timezone=tz)
+    _set_prop(props, prop_types, f.owner, task.get("owner"), display_timezone=tz)
 
     if f.trigger_time in prop_types and trigger_dt:
         local_start = trigger_dt.astimezone(ZoneInfo(tz))
@@ -130,8 +131,9 @@ def build_log_properties(
     if f.touch_number in prop_types:
         _set_prop(props, prop_types, f.touch_number, touch, display_timezone=tz)
 
-    _set_prop(props, prop_types, "Outreach Subject", task.get("subject"), display_timezone=tz)
-    _set_prop(props, prop_types, "Outreach Body", task.get("body"), display_timezone=tz)
+    # These columns are intentionally left blank for downstream/manual content handling.
+    _set_prop(props, prop_types, "Outreach Subject", "", display_timezone=tz)
+    _set_prop(props, prop_types, "Outreach Body", "", display_timezone=tz)
 
     return props
 
@@ -206,6 +208,8 @@ def push_tasks_to_interaction_log(
         )
 
     for i, task in enumerate(subset, 1):
+        if config.owner_values:
+            task["owner"] = config.owner_values[(i - 1) % len(config.owner_values)]
         key = task_push_key(task)
         if key in pushed:
             stats["skipped"] += 1

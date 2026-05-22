@@ -5,12 +5,19 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 
+def rich_text_chunks(content: str, *, chunk_size: int = 2000) -> list[dict[str, Any]]:
+    if not content:
+        return []
+    return [
+        {"type": "text", "text": {"content": content[i : i + chunk_size]}}
+        for i in range(0, len(content), chunk_size)
+    ]
+
+
 def rich_text(content: str) -> dict[str, Any]:
     if not content:
         return {"rich_text": []}
-    return {
-        "rich_text": [{"type": "text", "text": {"content": content[:2000]}}],
-    }
+    return {"rich_text": rich_text_chunks(content)}
 
 
 def title_prop(content: str) -> dict[str, Any]:
